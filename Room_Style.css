@@ -1,96 +1,78 @@
 @charset "utf-8";
-/* CSS Document */
 
 @font-face {
-    font-family: Zorque;
-    src: url(zorque.ttf);
-    font-stretch: expanded;
-	  }
+  font-family: Zorque;
+  src: url(zorque.ttf);
+  font-stretch: expanded;
+}
 
-body{
-	background-color: rgba(0,0,0,0.3);
-	width: 100%;
-	height: 100%;
-	margin-top:0px;
-	margin-bottom:50px;
-	margin-left:0px;
-	margin-right:0px;
-	overflow: hidden;
-	display: block;
-	}
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #b2b2b2;
+  font: 16px/1.4 Verdana, sans-serif;
+}
+
+#navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #6b6b6b;
+  padding: 3px;
+}
+
+#navbar img {
+  display: block;
+  width: clamp(48px, 7vw, 90px);
+  height: auto;
+}
 
 h1 {
-	font-family: Zorque;
-	font-size: 100px;
-	margin-top:-15;
-	padding-top : 0;
-	position: static;
-	text-align:center;
-  -webkit-touch-callout: none; /* iOS Safari */
-   -webkit-user-select: none;   /* Chrome/Safari/Opera */
-   -khtml-user-select: none;    /* Konqueror */
-   -moz-user-select: none;      /* Firefox */
-   -ms-user-select: none;       /* Internet Explorer/Edge */
-   user-select: none;           /* Non-prefixed version, currently
-                                   not supported by any browser */}
+  margin: 0;
+  font: clamp(32px, 7vw, 90px)/1 Zorque, sans-serif;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 8px;
+}
+
+#hint { flex: 1 1 320px; margin: 0; min-height: 2.8em; }
+
+#tools button {
+  font: inherit;
+  padding: 10px 14px;
+  border: 3px solid #000;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+}
+#tools button:hover:not(:disabled) { background: #d9d9d9; }
+#tools button:disabled { opacity: .45; cursor: default; }
+#accept { background: #000 !important; color: #fff !important; }
+
+:focus-visible { outline: 4px solid #0b3fa8; outline-offset: 2px; }
+
+/* On small screens the plan scrolls sideways instead of shrinking to nothing */
+#content { overflow-x: auto; }
 
 #room_edit {
-position:fixed;
-top :90px;
-left : 5px;
-border:5px solid #000000;
+  display: block;
+  width: min(100%, 1500px, max(760px, (100vh - 200px) * 1500 / 700));
+  min-width: 760px;
+  height: auto;
+  margin: 0 auto;
+  border: 5px solid #000;
+  background: #fff;
+  touch-action: manipulation;
 }
-
-#doorit {
-width:48px;
-height:48px;
-
-}
-
-#docbutton {
-  float:left;
-  cursor:pointer;
-  padding:3px;
-  width:90px;
-  height:90px;
-  position: fixed;
-  right: 0px;
-  left :0px;
-  top : 0px;
-  border : 0;
-
-  -moz-user-select: none;
-  -webkit-user-drag: none;
-  -webkit-user-select: none;
-  -ms-user-select: none;
-  user-drag: none;
-  user-select: none;
-
-
-}
-
-#downbutton {
-  float:left;
-  cursor:pointer;
-  padding:3px;
-  width:90px;
-  height:90px;
-  position: fixed;
-  right: 0px;
-  top : 0px;
-  border : 0;
-
-  -moz-user-select: none;
-  -webkit-user-drag: none;
-  -webkit-user-select: none;
-  -ms-user-select: none;
-  user-drag: none;
-  user-select: none;
-
-}
-
-#navbar{
-	padding-top:0px;
-	background-color: rgba(0,0,0,0.4);
-	height:105px;
-	}
