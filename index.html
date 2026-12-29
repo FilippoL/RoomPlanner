@@ -1,27 +1,41 @@
-<html>
- <meta charset="utf-8"/>
+<!DOCTYPE html>
+<html lang="en">
   <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Draw a room to scale, add a door and furniture, and download the plan.">
     <title>Plan your room</title>
-    <link rel="stylesheet" href="Room_Style.css" type="text/css">
+    <link rel="stylesheet" href="Room_Style.css">
   </head>
 
-  <body >
-    <div id="navbar">
-        <h1>Space Planner </h1>
-        <a id = "document" crossorigin="anonymous" href='Documentation/Documentation.html'>
-          <img id = "docbutton" src="pic/document.png" alt="mydoc" crossorigin="anonymous">
-        </a>
-        <div id="content">
-          <canvas id="room_edit" width="1500" height="700">
-            Sorry your browser doesn't seem to support Canvas HTML5 element. Try upgrade it or change browser.
-          </canvas>
-            <a id = "download">
-              <img id = "downbutton"src="pic/downloadit.png" alt="Download" crossorigin="anonymous">
-            </a>
+  <body>
+    <header id="navbar">
+      <a id="document" href="Documentation/Documentation.html">
+        <img id="docbutton" src="pic/document.png" alt="Documentation">
+      </a>
+      <h1>Space Planner</h1>
+      <a id="download" href="#" role="button">
+        <img id="downbutton" src="pic/downloadit.png" alt="Download the plan as an image">
+      </a>
+    </header>
 
-          <script src="My_Room_Planner.js"></script>
+    <div id="tools">
+      <p id="hint" role="status"></p>
+      <button type="button" id="accept" hidden>Use this size</button>
+      <button type="button" id="resize" hidden>Choose again</button>
+      <button type="button" id="bigger" disabled>Bigger +</button>
+      <button type="button" id="smaller" disabled>Smaller &minus;</button>
+      <button type="button" id="remove" disabled>Remove</button>
+      <button type="button" id="undo" disabled>Undo</button>
+      <button type="button" id="restart">Start over</button>
+    </div>
 
-        </div>
-      </div>
+    <main id="content">
+      <canvas id="room_edit" width="1500" height="700" tabindex="0" aria-label="Room plan on the left, furniture catalogue on the right">
+        Sorry your browser doesn't seem to support Canvas HTML5 element. Try upgrade it or change browser.
+      </canvas>
+    </main>
+
+    <script src="My_Room_Planner.js"></script>
   </body>
 </html>

@@ -1,1510 +1,355 @@
-// as soon as window loads, run the init() function to start everything
+'use strict';
 
-window.onload = init();
+// ---------------------------------------------------------------- catalogue
 
-function init()
-{
+const CATALOGUE = [
+  { name: 'KITCHEN', x: 1000, y: 200, page: 0, items: [
+    ['cooker', 300, 'Ikea'], ['cooker2', 200, 'Whatever'], ['desk', 400, 'JustABrand'],
+    ['dishwasher', 150, 'Whatever1'], ['dishwasher_black', 275, 'Blabla']] },
+  { name: 'LIVINGROOM', x: 1250, y: 200, page: 0, items: [
+    ['table', 175, 'Brand10'], ['table2', 275, 'Brand11'], ['table3', 375, 'Brand12'],
+    ['tiny_table', 475, 'Brand13'], ['tiny_table1', 575, 'Brand14'],
+    ['armchair', 100, 'Brand1'], ['armchair2', 200, 'Brand2'], ['armchair3', 300, 'Brand3'],
+    ['armchair4', 400, 'Brand4'], ['sofa', 500, 'Brand5']] },
+  { name: 'BEDROOM', x: 1000, y: 250, page: 0, items: [
+    ['panca', 150, 'Brand6'], ['single_bed', 250, 'Brand7'], ['double_bed', 550, 'Brand9'],
+    ['desk1', 350, 'Brand8'], ['desk2', 450, 'Brand8.5']] },
+  { name: 'BATHROOM', x: 1250, y: 250, page: 0, items: [
+    ['bath', 500, 'Brand5']] }
+];
 
+const FLOORS = ['#8b5a2b', '#ffa54f', '#a0522d', '#cd8500', '#a1a1a1', 'parquet'];
+const SLOTS = [315, 505];                       // where the two visible items start
+const PX_TO_CM = 0.02645833;
+const AREA = { w: 1000, h: 700 };               // drawing side of the canvas
+const MIN_ROOM = 100;
 
-////////////////SETTING CANVAS BY ID AND 2D CONTEXT
+const $ = (id) => document.getElementById(id);
+const canvas = $('room_edit');
+const ctx = canvas.getContext('2d');
 
-c = document.getElementById('room_edit');
-ctx = c.getContext('2d');
-c.setAttribute('crossOrigin', 'anonymous'); /////////THIS IS FOR RIGHTS PORPOUSE OTHERWISE IT WOULDN'T DOWNLOAD IMAGES
-
-
-///////////////TAKE A SCREENSHOT OF CANVAS
-function downloadCanvas(link, canvasId, filename) { /*JAVASCRIPT GIVES OUT SOME REALLY USEFULL BUILT-IN FUNCTIONS FOR THAT */
-    link.href = document.getElementById(canvasId).toDataURL();
-    link.download = filename;
-    canvasId.crossOrigin = "anonymous";
+function picture(src) {
+  const image = new Image();
+  image.src = src;
+  return image;
 }
 
-///////////////WHEN DOWNLOAD BUTTON IS TRIGGERED
-document.getElementById('download').addEventListener('click', function() { /*REALLY EASY IMPLEMENTATION IN CODE AS WELL*/
-    downloadCanvas(this, 'room_edit', 'YOURPLAN.png');
-}, false);
-
-var canclick = false;
-
-//////////////////////VARIABLES OF EVENTS
-var redisplay;
-
-var mx, my; ///////////X AND Y OF MOUSE CLICK
-
-var mouseX, mouseY; /////////X AND Y OF MOUSE POSITION
-
-var is_sizing = true;/////CHECK WHAT USER IS DOING
-
-var state = undefined;///////////STATE OF THE APPLICATION
-
-var offrightx;//////////VARIABLES FOR BUILDING THE OFFICE
-var offrighty;
-
-///////////////////GENERAL VARIABLES
-var tilesize = 250;
-
-var centretop = 2;///VARIABLES FOR CENTERING THE ROOM
-var centreleft = 2;
-
-var offleftx = 0;
-var offlefty = 0;
-
-
-var doorx;
-var doory;
-
-var overallprice;
-///////////////////////SET THE SIZE OF THE CANVAS
-c.width=1500;
-c.height=700;
-
-///////////////////////SET THE SPEED OF THE LOOP
-var time = 50;
-
-var step;
-//////////////////////
-var MyImage = new Image();
-var haschecked = false;
-
-var clicked = undefined;
-
-var color1 ="black";
-var color2 ="black";
-var color3 ="black";
-var color4 ="black";
-
-var autoscale = 2;
-/////////////////////////////////A BIT OF MATH
-var pxtocm = 0.02645833; ////////FIXED SCALE FROM PX TO CM
-var roomwidth = offrightx * pxtocm - offleftx * pxtocm;//////CONVERT PIXELS TO CM AND GET ROOM SIZE
-var roomheight = offrighty * pxtocm  - offlefty * pxtocm;
-var scalex = roomwidth/autoscale;///////////////////////////////SCALE SIZE TO BE M
-var scaley = roomheight/autoscale;
-var squaremeters = scaley * scalex;/////////////////////SQUARING METERS (AVERAGE ROOF-HIGH OF 3m IS SUPPOSED)
-
-var keydown;
-var keyup;
-
-var	gx = 1000;
-var	gy = 350;
-
-var sidex = 1010;
-var	sidey = 30;
-
-var page = 0;
-
-var PageOne = 0;
-var PageTwo = 0 ;
-var PageThree = 0;
-var PageFour = 0;
-
-var offleftx, offlefty;
-
-var arrowup = new Image();
-var arrowdown = new Image();
-
-var door = new Image();
-var opendoor = new Image();
-
-var parquet = new Image;
-parquet.crossOrigin = "anonymous";
-parquet.src = "pic/parquet.jpg";
-
-var isdooring = false;
-
-var doorarcx;
-var doorarcy;
-
-var floorcolor1;
-
-var floorcolor2;
-
-var floorcolor3;
-
-var floorcolor4;
-
-var floorcolor5;
-
-var floorcolor6;
-
-var myfinalcolor = 'white';
-///////////////////////////////////CREATE ARRAYS FOR OBJECT-CHOOSING AND DISPLAYING
-
-var furnarray = [];/*KEEP ALL THE OBJECTS HERE*/
-
-/*AND HERE SEPARATED FOR DIPLAYING PURPOSE*/
-var kitchen = new Array;
-
-var livingroom = new Array;
-
-var bedroom = new Array;
-
-var bathroom = new Array;
-
-var scaleOne = new Array;
-var scaleTwo = new Array;
-var scaleThree = new Array;
-var scaleFour = new Array;
-
-var MyObjects = new Array;
-var MyPrices = new Array;
-
-var pricekitchen = [300, 200, 400, 150, 275];
-var brandkitchen = ["Ikea", "Whatever", "JustABrand", "Whatever1", "Blabla"];
-
-var pricebedroom = [100, 200, 300, 400, 500];
-var brandbedroom = ["Brand1","Brand2","Brand3","Brand4","Brand5"];
-
-var pricebathroom = [150, 250, 350, 450, 550];
-var brandbathroom = ["Brand6","Brand7","Brand8","Brand8.5","Brand9"];
-
-var pricelivingroom = [175, 275, 375, 475, 575];
-var brandlivingroom = ["Brand10","Brand11","Brand12","Brand13","Brand14"];
-
-//////////////////////////////////TILE BASED MENU
-
-var tiles = [];
-
-var which = 0;
-
-var intotheoffice = false;
-
-var placeit ;
-var placeity ;
-
-
-
-var hasdoored = false;
-var alreadydone = false;
-var displayed = false;
-var isnotdoingit = false;
-
-var Tile  = function(x,y)////*****DRAWING TILE BASED ICON.******/////
-{
-	this.posx = x,
-	this.posy = y,
-	this.width = 250,               //ICON WIDTH
-	this.height =50,              //ICON HEIGH,
-	this.color = "black",
-
-
-	this.draw = function()  //DRAW FUNCTION OF MY TILES
-	{
-
-    	ctx.fillStyle = this.color;
-    	ctx.fillRect(this.posx, this.posy, this.width, this.height);
-    	ctx.strokeStyle = "black";
-    	ctx.lineWidth   = 5;
-    	ctx.strokeRect(this.posx, this.posy, this.width, this.height);
-	};
+const parquet = picture('pic/parquet.jpg');
+const arrowUp = picture('pic/arrowup.png');
+const arrowDown = picture('pic/arrowdown.png');
+const doorClosed = picture('pic/door_close.png');
+const doorOpen = picture('pic/door_open.png');
+for (const category of CATALOGUE) {
+  category.items = category.items.map(([file, price, brand]) =>
+    ({ image: picture(`forniture/${file}.png`), price, brand, scale: 1 }));
 }
 
-var ImageTile = function (id)/////////***SETTING PICTURES AND SORT THEM BY CATEGORY**//
-{
-	this.posx,
-	this.posy,
-	this.spaced,
-	this.image = new Image(),
-  this.image.width,
-  this.image.height,
-	this.id = id,
+// ---------------------------------------------------------------- state
 
+let phase;                                      // 'sizing' | 'confirm' | 'editing'
+let room;                                       // {x, y, w, h} in canvas pixels
+let zoom;                                       // 2 = 1:50, 4 = 1:25
+let floor;
+let door;                                       // {side, y} with y relative to the room
+let placingDoor;
+let placed;                                     // furniture in the room, relative to it
+let held;                                       // furniture following the pointer
+let category;
+let history;
+const pointer = { x: 0, y: 0 };
 
-	this.setup = function()/////////////////////THIS FUNCTION DISPLAYS ALL THE OBJECTS BUT DOES NOT HANDLE THEM IN MEMORY
-	{
-
-		this.spaced = 190;
-
-		if (state == 1)
-		{switch (this.id)
-				{
-					case 0:
-					this.image.src = "forniture/cooker.png";
-          kitchen.push(this.image);//////////////////FOR EACH CATEGORY PUSH THE IMAGE IN THE CORRESPECTIVE ARRAY
-					break;
-
-					case 1:
-					this.image.src = "forniture/cooker2.png";
-          kitchen.push(this.image);
-					break;
-
-					case 2:
-					this.image.src = "forniture/desk.png";
-          kitchen.push(this.image);
-					break;
-
-					case 3:
-					this.image.src = "forniture/dishwasher.png";
-          kitchen.push(this.image);
-					break;
-
-					case 4:
-					this.image.src = "forniture/dishwasher_black.png";
-          kitchen.push(this.image);
-					break;
-
-				}
-		}
-
-		else if (state == 2)
-		{switch (this.id)
-				{
-					case 0:
-					this.image.src = "forniture/table.png";
-          livingroom.push(this.image);
-					break;
-
-					case 1:
-					this.image.src = "forniture/table2.png";
-          livingroom.push(this.image);
-					break;
-
-					case 2:
-					this.image.src = "forniture/table3.png";
-          livingroom.push(this.image);
-					break;
-
-					case 3:
-					this.image.src = "forniture/tiny_table.png";
-          livingroom.push(this.image);
-					break;
-
-					case 4:
-					this.image.src = "forniture/tiny_table1.png";
-          livingroom.push(this.image);
-					break;
-				}
-		}
-
-		else if (state == 3)
-		{switch (this.id)
-				{
-					case 0:
-					this.image.src = "forniture/armchair.png";
-          bedroom.push(this.image);
-					break;
-
-					case 1:
-					this.image.src = "forniture/armchair2.png";
-          bedroom.push(this.image);
-					break;
-
-					case 2:
-					this.image.src = "forniture/armchair3.png";
-          bedroom.push(this.image);
-					break;
-
-					case 3:
-					this.image.src = "forniture/armchair4.png";
-          bedroom.push(this.image);
-					break;
-
-					case 4:
-					this.image.src = "forniture/bath.png";
-          bedroom.push(this.image);
-					break;
-				}
-		}
-
-		else if (state == 4)
-		{switch (this.id)
-				{
-					case 0:
-					this.image.src = "forniture/panca.png";
-          bathroom.push(this.image);
-					break;
-
-					case 1:
-					this.image.src = "forniture/single_bed.png";
-          bathroom.push(this.image);
-					break;
-
-					case 2:
-					this.image.src = "forniture/desk1.png";
-          bathroom.push(this.image);
-					break;
-
-					case 4:
-					this.image.src = "forniture/double_bed.png";
-          bathroom.push(this.image);
-					break;
-
-					case 3:
-					this.image.src = "forniture/desk2.png";
-          bathroom.push(this.image);
-					break;
-
-				}
-		}
-	}
-
-};
-
-var MyImageTile = function(x, y)
-{
-  this.x = x,
-  this.y = y,
-  this.scale = 1,
-  this.image = new Image(),
-  this.price,
-  this.width= 0,
-  this.height= 0,
-
-  this.setup = function(image)
-  {
-
-      this.image.src = image.src;
-
-
-  },
-
-  this.draw = function()
-  {
-    ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
-  },
-
-  this.update = function()
-  {
-    if (step == 1)
-    {
-    this.width = kitchen[PageOne].width + scaleOne[PageOne];
-    this.height = kitchen[PageOne].height + scaleOne[PageOne];
-    this.price = pricekitchen[PageOne];
-    }
-
-    if (step == 2)
-    {
-    this.width = kitchen[PageOne+1].width + scaleOne[PageOne+1];
-    this.height = kitchen[PageOne+1].height + scaleOne[PageOne+1];
-    this.price = pricekitchen[PageOne+1];
-    }
-
-    if (step == 3)
-    {
-    this.width = livingroom[PageTwo].width + scaleTwo[PageTwo];
-    this.height = livingroom[PageTwo].height + scaleTwo[PageTwo];
-    this.price = pricelivingroom[PageTwo];
-    }
-
-    if (step == 4)
-    {
-    this.width = livingroom[PageTwo+1].width + scaleTwo[PageTwo+1];
-    this.height = livingroom[PageTwo+1].height + scaleTwo[PageTwo+1];
-    this.price = pricelivingroom[PageTwo+1];
-    }
-
-    if (step == 5)
-    {
-    this.width = bedroom[PageThree].width + scaleThree[PageThree];
-    this.height = bedroom[PageThree].height + scaleThree[PageThree];
-    this.price = pricebedroom[PageThree+1];
-    }
-
-    if (step == 6)
-    {
-    this.width = bedroom[PageThree+1].width + scaleThree[PageThree+1];
-    this.height = bedroom[PageThree+1].height + scaleThree[PageThree+1];
-    this.price = pricebedroom[PageThree+1];
-    }
-
-    if (step == 7)
-    {
-    this.width = bathroom[PageFour].width + scaleFour[PageFour];
-    this.height = bathroom[PageFour].height + scaleFour[PageFour];
-    this.price = pricebathroom[PageFour];
-    }
-
-    if (step == 8)
-    {
-    this.width = bathroom[PageFour+1].width + scaleFour[PageFour+1];
-    this.height = bathroom[PageFour+1].height + scaleFour[PageFour+1];
-    this.price = pricebathroom[PageFour+1];
-    }
-
-
-  }
-};
-
-
-for (var i = 0; i < 20; i++ )///////////**DISPLAY ALL PICTURES**//
-{
-	var imgtile = new ImageTile(i);
-	imgtile.setup();
-	furnarray.push(imgtile);/////////////THIS IS THE ARRAY WHERE ALL THE IMAGES ARE STORED TO BE DISPLAYED
+function reset() {
+  phase = 'sizing';
+  room = { x: 0, y: 0, w: 0, h: 0 };
+  zoom = 2;
+  floor = 'white';
+  door = null;
+  placingDoor = false;
+  placed = [];
+  held = null;
+  category = null;
+  history = [];
+  refresh();
 }
 
-//////////////////////////////////////////////////////////////////CANVAS LISTEN FOR EVENTS
+function snapshot() {
+  history.push({ placed: placed.map((item) => ({ ...item })), door, floor });
+}
 
-///LISTENING FOR KEBOARD EVENT
+function undo() {
+  const last = history.pop();
+  if (last) ({ placed, door, floor } = last);
+  held = null;
+  placingDoor = false;
+  refresh();
+}
 
-var keysDown = {};
-addEventListener("keydown", function (e){
-	keysDown[e.keyCode] = true;
-}, false);
-
-
-
-addEventListener("keyup", function (e) {
-	delete keysDown[e.keyCode];
-	Lpress = false;
-	Rpress = false;
-	Upress = false;
-	Dpress = false;
-}, false);
-
-
-////LISENING FOR MOUSE EVENT
-
-c.addEventListener('click', function canvas_click(ev)  //Detecting mouse CLICK
-{
-
-mx = ev.clientX - c.offsetLeft; //Pointer Horizontal coord - Pixels off set from Left
-my = ev.clientY - c.offsetTop;  //Pointer Vertical coord - Pixels off set from Right
-
+const metres = (px) => px * PX_TO_CM / zoom;
+const inside = (p, x, y, w, h) => p.x > x && p.x < x + w && p.y > y && p.y < y + h;
+const inRoom = (p) => inside(p, room.x, room.y, room.w, room.h);
+const sizeOf = (item) => ({
+  w: item.product.image.naturalWidth * item.scale,
+  h: item.product.image.naturalHeight * item.scale
 });
 
-c.addEventListener('mousemove',function canvas_mousemove(ev) //Detecting mouse position (X,Y)
-{
+function visibleItems() {
+  const { items, page } = category;
+  return items.length === 1 ? [items[0]] : [items[page], items[(page + 1) % items.length]];
+}
 
-mouseX = ev.clientX - c.offsetLeft; //Pointer Horizontal coord - Pixels off set from Left
-mouseY = ev.clientY - c.offsetTop; //Pointer Vertical coord - Pixels off set from Right
+// ---------------------------------------------------------------- messages and buttons
 
+function hintText() {
+  if (phase === 'sizing') return 'To choose the size of your room, click or tap where the width and height suit your plan.';
+  if (phase === 'confirm') return `Your room size is going to be ${metres(room.w).toFixed(1)}m x ${metres(room.h).toFixed(1)}m.`;
+  if (placingDoor) return 'Move inside your room and click to place the door on the nearest side wall.';
+  if (held) return 'Click inside the room to place it. Resize with the arrow-up and arrow-down keys or the buttons. Escape puts it back.';
+  return 'Pick a category, then click a piece of furniture. Click a placed piece to move it. Click the door to add one, and the two arrows to change the scale.';
+}
+
+function refresh() {
+  $('hint').textContent = hintText();
+  $('accept').hidden = $('resize').hidden = phase !== 'confirm';
+  $('bigger').disabled = $('smaller').disabled = $('remove').disabled = !held;
+  $('undo').disabled = !history.length;
+}
+
+function resizeHeld(step) {
+  if (!held) return;
+  held.scale = Math.min(3, Math.max(0.3, held.scale + step));
+  if (!held.moved) held.product.scale = held.scale;       // the catalogue remembers the size
+}
+
+function dropHeld(keep) {
+  if (!held) return;
+  if (held.moved && keep) undo();
+  held = null;
+  refresh();
+}
+
+// ---------------------------------------------------------------- input
+
+function track(event) {
+  const box = canvas.getBoundingClientRect();
+  const border = canvas.clientLeft;
+  pointer.x = (event.clientX - box.left - border) * canvas.width / canvas.clientWidth;
+  pointer.y = (event.clientY - box.top - border) * canvas.height / canvas.clientHeight;
+}
+
+function sizeRoom() {
+  room.x = room.y = 0;
+  room.w = Math.min(AREA.w, Math.max(0, pointer.x));
+  room.h = Math.min(AREA.h, Math.max(0, pointer.y));
+}
+
+function clickRoom() {
+  if (placingDoor) {
+    if (!inRoom(pointer)) return;
+    snapshot();
+    door = doorAt(pointer);
+    placingDoor = false;
+  } else if (held) {
+    if (!inRoom(pointer)) return;
+    if (!held.moved) snapshot();
+    placed.push({ product: held.product, scale: held.scale, x: pointer.x - room.x, y: pointer.y - room.y });
+    held = null;
+  } else {
+    for (let i = placed.length - 1; i >= 0; i--) {
+      const { w, h } = sizeOf(placed[i]);
+      if (inside(pointer, room.x + placed[i].x, room.y + placed[i].y, w, h)) {
+        snapshot();
+        const [item] = placed.splice(i, 1);
+        held = { product: item.product, scale: item.scale, moved: true };
+        break;
+      }
+    }
+  }
+}
+
+function clickMenu() {
+  if (inside(pointer, 1140, 0, 35, 22) || inside(pointer, 1140, 22, 35, 25)) {
+    zoom = zoom === 2 ? 4 : 2;
+    return;
+  }
+  FLOORS.forEach((colour, i) => {
+    if (inside(pointer, 1150 + i * 30, 130, 25, 25)) { snapshot(); floor = colour; }
+  });
+  if (!door && inside(pointer, 1445, 120, 50, 75)) {
+    dropHeld(true);
+    placingDoor = true;
+    return;
+  }
+  const chosen = CATALOGUE.find((c) => inside(pointer, c.x, c.y, 250, 50));
+  if (chosen) { category = chosen; return; }
+  if (!category) return;
+
+  const count = category.items.length;
+  if (inside(pointer, 1450, 430, 50, 50)) category.page = (category.page + count - 1) % count;
+  else if (inside(pointer, 1450, 500, 50, 50)) category.page = (category.page + 1) % count;
+  else visibleItems().forEach((product, i) => {
+    if (inside(pointer, 1010, SLOTS[i], product.image.naturalWidth, product.image.naturalHeight)) {
+      dropHeld(true);
+      placingDoor = false;
+      held = { product, scale: product.scale, moved: false };
+    }
+  });
+}
+
+canvas.addEventListener('pointermove', track);
+canvas.addEventListener('click', (event) => {
+  track(event);
+  if (phase === 'sizing') {
+    if (pointer.x >= AREA.w || pointer.x < MIN_ROOM || pointer.y < MIN_ROOM) return;
+    sizeRoom();
+    phase = 'confirm';
+  } else if (phase === 'editing') {
+    if (pointer.x < AREA.w) clickRoom(); else clickMenu();
+  }
+  refresh();
 });
 
-function degreesToRadians(degrees) {
-  return (degrees * Math.PI) / 180;
+addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') { placingDoor = false; dropHeld(true); refresh(); }
+  if (!held) return;
+  if (event.key === 'ArrowUp') resizeHeld(0.02);
+  else if (event.key === 'ArrowDown') resizeHeld(-0.02);
+  else if (event.key === 'Delete') dropHeld(false);
+  else return;
+  event.preventDefault();
+});
+
+$('accept').addEventListener('click', () => { phase = 'editing'; refresh(); });
+$('resize').addEventListener('click', () => { phase = 'sizing'; refresh(); });
+$('bigger').addEventListener('click', () => resizeHeld(0.1));
+$('smaller').addEventListener('click', () => resizeHeld(-0.1));
+$('remove').addEventListener('click', () => dropHeld(false));
+$('undo').addEventListener('click', undo);
+$('restart').addEventListener('click', reset);
+$('download').addEventListener('click', (event) => {
+  draw(true);                                   // without the piece being carried
+  event.currentTarget.href = canvas.toDataURL();
+  event.currentTarget.download = 'YOURPLAN.png';
+});
+
+// ---------------------------------------------------------------- drawing
+
+function doorAt(p) {
+  return {
+    side: p.x < room.x + room.w / 2 ? 'left' : 'right',
+    y: Math.min(room.h, Math.max(50, p.y - room.y))
+  };
 }
 
-///////////////////////////////////////FUNCTIONS OF PLAY//////////////////////////////
-
-function drawGrid()/////////////////////DRAW FOUR BUTTONS
-{
-
-	for (var i =0; i < tiles.length; i++)
-	{
-		tiles[i].draw();
-	}
+function line(x1, y1, x2, y2) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
 }
 
-function drawImageTiles()///////////////////////////******DISPLAYING IMAGES OF FORNITURE**********/////////////////
-{
-	for (var i = 0; i < furnarray.length; i++)
-	{
-		ctx.drawImage(furnarray[page].image, 1010, 315);
-		ctx.drawImage(furnarray[page+1].image, 1010, 315 + furnarray[page].spaced);
-	}
-
-
+function text(value, x, y, font = '20px Arial', colour = 'black') {
+  ctx.font = font;
+  ctx.fillStyle = colour;
+  ctx.fillText(value, x, y);
 }
 
-function capture() ////////CAPTURE THE OFFICE
-{
-	if (is_sizing == true) /////////////////CHECK IF THE USER IS STILL DECIDING
-	{
-		if (mx < 1000 && mx > 0 && my > 0 && my < c.height) /////////////CHECK THE USER HAS DECIDED
-		{
-
-			offrightx = mouseX;  /////////SET THE OFFICE COORS TO BE SAME AS MOUSE COORD FIRST
-			offrighty = mouseY;
-
-			office(offleftx,offlefty); /////////// DISPLAY OFFICE AT 0,0 BUT MAKE IT MOVABLE
-
-			is_sizing = false;
-
-			mx = 0;
-			my = 0;
-		}
-	}
-
-	else { //IF IS NOT DECIDING:
-
-			office(offrightx,offrighty); ///////DISPLAY OUR OFFICE AS THE USER HAS DECIDED TO BE
-
-
-			MakeTheOffice();/////////////////AND THEN START CUSTOMIZE IT
-
-			if (haschecked == false)
-				{
-				banner(); //////////////////////////LETS CHECK IF USER MEANT TO FIX THE OFFICE SIZE
-				}
-
-		}
-
+function drawDoor({ side, y }) {
+  const left = side === 'left';
+  const x = left ? room.x : room.x + room.w;
+  ctx.beginPath();
+  ctx.arc(x, room.y + y, 50, left ? 1.5 * Math.PI : Math.PI, left ? 0 : 1.5 * Math.PI);
+  ctx.stroke();
+  line(x, room.y + y, x + (left ? 50 : -50), room.y + y);
 }
 
-function SideMenu(sidex,sidey)//////////////////////////////SIDE MENU BAR
-{
-  doorx = 1445;
-  doory = 120;
-
-	var roomwidth = offrightx * pxtocm - offleftx *pxtocm;
-	var roomheight = offrighty * pxtocm - offlefty * pxtocm;
-	var scalex = roomwidth/autoscale;
-	var scaley = roomheight/autoscale;
-	var squaremeters = scaley * scalex;
-
-
-
-	ctx.font = "20px Arial";
-	ctx.fillStyle = "black";
-  if (autoscale == 2 )
-  {ctx.fillText("Scaled 1:50",sidex,sidey);}
-  else if (autoscale == 4){ ctx.fillText("Scaled 1:25",sidex,sidey);}
-  else {ctx.fillText("Scaled: ",sidex,sidey);}
-	ctx.fillText("Room width:    "+scalex.toFixed(2) +"m.",sidex,sidey +30);
-	ctx.fillText("Room height:   "+scaley.toFixed(2)+"m.",sidex,sidey +60);
-	ctx.fillText("Squaremeters: "+squaremeters.toFixed(1)+"m^2",sidex,sidey +90);
-  ctx.fillText("Floor Color: ",sidex,sidey +120);
-  ctx.fillText("The overall price is:" + overallprice, sidex, sidey + 150);
-
-
-	////////////////////////////////////******************POSITION OF LABELS/BUTTONS**********/////////////////////////
-  //////////////////////////////////
-  ctx.beginPath()
-   ctx.rect(1150, 130, 25, 25);
-   ctx.fillStyle = floorcolor1 ='#8b5a2b';
-   ctx.fill();
-   ctx.lineWidth = 2.5;
-   ctx.strokeStyle = 'black';
-   ctx.stroke();
-   ctx.closePath();
-
-   ctx.beginPath();
-   ctx.rect(1180, 130, 25, 25);
-   ctx.fillStyle = floorcolor2 ='#ffa54f';
-   ctx.fill();
-   ctx.lineWidth = 2.5;
-   ctx.strokeStyle = 'black';
-   ctx.stroke();
-   ctx.closePath();
-
-   ctx.beginPath();
-   ctx.rect(1210 , 130, 25, 25);
-   ctx.fillStyle = floorcolor3 ='#a0522d';
-   ctx.fill();
-   ctx.lineWidth = 2.5;
-   ctx.strokeStyle = 'black';
-   ctx.stroke();
-   ctx.closePath();
-
-   ctx.beginPath();
-   ctx.rect(1240 , 130, 25, 25);
-   ctx.fillStyle = floorcolor4 = '#cd8500';
-   ctx.fill();
-   ctx.lineWidth = 2.5;
-   ctx.strokeStyle = 'black';
-   ctx.stroke();
-   ctx.closePath();
-
-   ctx.beginPath();
-   ctx.rect(1270 , 130, 25, 25);
-   ctx.fillStyle = floorcolor5 = '#a1a1a1';
-   ctx.fill();
-   ctx.lineWidth = 2.5;
-   ctx.strokeStyle = 'black';
-   ctx.stroke();
-   ctx.closePath();
-
-   ctx.beginPath();
-   ctx.rect(1300 , 130, 25, 25);
-   ctx.fillStyle = floorcolor6 = 'white';
-   ctx.fill();
-   ctx.lineWidth = 2.5;
-   ctx.strokeStyle = 'black';
-   ctx.stroke();
-   ctx.closePath();
-
-   ctx.drawImage(parquet, 1300, 130, 25, 25);
-
-
-  //////////////////////////
-	ctx.font = "30px verdana";
-	ctx.fillStyle = color1;
-	ctx.fillText("KITCHEN", 1020, 240);
-	///////////////////////////////////
-	ctx.font = "30px verdana";
-	ctx.fillStyle = color2;
-	ctx.fillText("LIVINGROOM", 1285, 240);
-	///////////////////////////////
-	ctx.font ="30px verdana";
-	ctx.fillStyle = color3;
-	ctx.fillText("BEDROOM", 1020, 290);
-	///////////////////////////////////////
-  ctx.font ="30px verdana";
-	ctx.fillStyle = color4;
-	ctx.fillText("BATHROOM", 1285, 290);
-  /////////////////////////////////////
-
-
-  arrowup.src = 'pic/arrowup.png';
-  arrowup.width = 15;
-  arrowup.height = 15;
-
-  arrowdown.src = 'pic/arrowdown.png'
-  arrowdown.width = 15;
-  arrowdown.height = 15;
-
-  if (mx > 1150 && mx < 1150 + arrowup.width && my > 5 && my < 5 + arrowup.height)
-  {
-    autoscale += 2;
-    mx = 0;
-  }
-
-  if (mx > 1150 && mx < 1150 + arrowdown.width && my > 25 && my < 25 + arrowdown.height)
-  {
-    autoscale -= 2 ;
-    mx = 0;
-  }
-
-  if (autoscale > 4) {autoscale = 2;}
-  if (autoscale < 2) {autoscale = 4;}
-  ctx.drawImage(arrowup, 1150, 5, arrowup.width, arrowup.height);
-  ctx.drawImage(arrowdown, 1150, 25, arrowdown.width, arrowdown.height);
-
-
-
-	/////////////////*********************************TWO BUTTONS FOR SCROLLING******************/////////////
-	if (state == undefined ) //////AGAIN STAY QUIET TILL THE USER MADE FIRST MOVE
-	{
-    if (isnotdoingit == false && centretop == 0 && centreleft == 0)
-    {
-      alert("Click on the door and then mouve the mouse inside your room to place a door and change the scale by clicking the two arrows next to scale label! ");
-      isnotdoingit = true;
-    }
-
-
-      if ( hasdoored == false)
-      {
-        if (mouseX > doorx && mouseX < doorx + door.width &&
-           mouseY > doory && mouseY < doory + door.height)
-          {
-
-            opendoor.src = 'pic/door_open.png';
-            opendoor.width = 50;
-            opendoor.height = 75;
-            ctx.drawImage(opendoor, doorx, doory, opendoor.width, opendoor.height);
-          }
-
-        else {
-            door.src = 'pic/door_close.png';
-            door.width = 50;
-            door.height = 75;
-              ctx.drawImage(door, doorx, doory, door.width, door.height);
-            }
-
-
-        if (mx> doorx && mx < doorx + door.width && my > doory && my < doory + door.height)
-          {
-            isdooring = true;
-          }
-      }
-  }
-
-  if (state != undefined) {
-    ctx.drawImage(arrowup, 1450, 430, 50, 50);
-
-    ctx.drawImage(arrowdown, 1450, 500, 50, 50);}
-	////////////////////*******************************SPACE FORNITURE***************************/////////////
-	ctx.beginPath();
-	ctx.moveTo(1000,490);
-	ctx.lineTo(1500,490);
-	ctx.lineWidth = 3;
-	ctx.strokeStyle = "black";
-	ctx.stroke();
-	ctx.closePath();
-
-
-
-  ////////////////////*******************************ANOTHER ALERT FOR INSTRUCTIONS*********************/////////////////////
-  if (state != undefined && displayed == false)
-  {
-  alert("Once clicked, furniture can be resized by using arrow-up and down keyboard's key!");
-  displayed = true;
-  }
-
-
-
-	//////////////**************************************PRICE AND BRAND**************///////////////////
-  ////////////////////////IF KITCHEN IS CLICKED
-	if ( state == 1)
-	{
-	ctx.font = "20px verdana";
-	ctx.fillStyle = "black";
-	ctx.fillText("PRICE: " + pricekitchen[PageOne]+ "£", 1300, 370);
-	ctx.fillText("BRAND: " + brandkitchen[PageOne], 1300, 395);
-
-	ctx.font = "20px verdana";
-	ctx.fillStyle = "black";
-	ctx.fillText("PRICE: " + pricekitchen[PageOne+1] + "£", 1300, 590);
-	ctx.fillText("BRAND: " + brandkitchen[PageOne+1], 1300, 615);
-	}
-
-
-  ///////////////// IF LIVINGROOM IS PRESSED
-	if ( state == 2)
-	{
-	ctx.font = "20px verdana";
-	ctx.fillStyle = "black";
-	ctx.fillText("PRICE: " + pricelivingroom[PageTwo]+ "£", 1300, 370);
-	ctx.fillText("BRAND: " + brandlivingroom[PageTwo], 1300, 395);
-
-	ctx.font = "20px verdana";
-	ctx.fillStyle = "black";
-	ctx.fillText("PRICE: " + pricelivingroom[PageTwo+1] + "£", 1300, 590);
-	ctx.fillText("BRAND: " + brandlivingroom[PageTwo+1], 1300, 615);
-	}
-
-
-  ///////////////// IF BEDROOM IS PRESSED
-	if ( state == 3)
-	{
-	ctx.font = "20px verdana";
-	ctx.fillStyle = "black";
-	ctx.fillText("PRICE: " + pricebedroom[PageThree]+ "£", 1300, 370);
-	ctx.fillText("BRAND: " + brandbedroom[PageThree], 1300, 395);
-
-	ctx.font = "20px verdana";
-	ctx.fillStyle = "black";
-	ctx.fillText("PRICE: " + pricebedroom[PageThree+1] + "£", 1300, 590);
-	ctx.fillText("BRAND: " + brandbedroom[PageThree+1], 1300, 615);
-	}
-
-
-  ///////////////// IF BATHROOM IS PRESSED
-	if ( state == 4)
-	{
-	ctx.font = "20px verdana";
-	ctx.fillStyle = "black";
-	ctx.fillText("PRICE: " + pricebathroom[PageFour]+ "£", 1300, 370);
-	ctx.fillText("BRAND: " + brandbathroom[PageFour], 1300, 395);
-
-	ctx.font = "20px verdana";
-	ctx.fillStyle = "black";
-	ctx.fillText("PRICE: " + pricebathroom[PageFour+1] + "£", 1300, 590);
-	ctx.fillText("BRAND: " + brandbathroom[PageFour+1], 1300, 615);
-	}
-
-}
-
-function DragandDrop()//////////////////////DRAG IT
-{
-  if (state !== undefined) /////THIS MEANS DO NOTHING TILL THE USER HAS CHOOSE WHICH CATEGORY
-  {
-    scaleOne.push(PageOne);///////////PUSHING VAR PAGE INTO MY ARRAY FOR RESIZING
-    scaleTwo.push(PageTwo);
-    scaleThree.push(PageThree);
-    scaleFour.push(PageFour);
-
-
-    switch (state)
-    {
-        case 1:
-          if (mx > 1010 && mx < 1010 + kitchen[PageOne].width && my > 315 && my < 315 + kitchen[PageOne].height)
-            {
-              ctx.drawImage(kitchen[PageOne], mouseX, mouseY, kitchen[PageOne].width + scaleOne[PageOne], kitchen[PageOne].height + scaleOne[PageOne]);
-
-              MyImage.src = kitchen[PageOne].src;
-
-              if (38 in keysDown)///////////////////////////HANDLING KEYBOARD'S INPUT FOR BIGGER OR SMALLER IMAGE
-              {
-                scaleOne[PageOne] += 1;
-              }
-
-              if (40 in keysDown)
-              {
-                scaleOne[PageOne] -= 1;
-              }
-              alreadydone = false;
-
-              step = 1;
-            }
-
-          else  if (mx > 1010 && mx < 1010 + kitchen[PageOne+1].width &&
-                my > 315 + furnarray[page].spaced  &&
-                my < 315 + furnarray[page].spaced + kitchen[PageOne+1].height)
-              {
-                ctx.drawImage(kitchen[PageOne+1], mouseX, mouseY, kitchen[PageOne+1].width + scaleOne[PageOne+1], kitchen[PageOne+1].height + scaleOne[PageOne+1]);
-
-                MyImage.src = kitchen[PageOne+1].src;
-
-                if (38 in keysDown)
-                {
-                  scaleOne[PageOne+1] += 1;
-                }
-
-                if (40 in keysDown)
-                {
-                  scaleOne[PageOne+1] -= 1;
-                }
-
-                  clicked = kitchen[PageOne+1];
-
-                alreadydone = false;
-
-                step = 2;
-
-              }
-        break;
-
-
-        case 2:
-            if (mx > 1010 && mx < 1010 + livingroom[PageTwo].width && my > 315 && my < 315 + livingroom[PageTwo].height)
-            {
-              ctx.drawImage(livingroom[PageTwo], mouseX, mouseY, livingroom[PageTwo].width + scaleTwo[PageTwo], livingroom[PageTwo].height + scaleTwo[PageTwo]);
-
-              MyImage.src = livingroom[PageTwo].src;
-
-              if (38 in keysDown)
-              {
-                scaleTwo[PageTwo] += 1;
-              }
-
-              if (40 in keysDown)
-              {
-                scaleTwo[PageTwo] -= 1;
-              }
-              alreadydone = false;
-
-              step = 3;
-            }
-
-            if (mx > 1010 && mx < 1010 + livingroom[PageTwo+1].width &&
-                my > 315 + furnarray[page].spaced  &&
-                my < 315 + furnarray[page].spaced + livingroom[PageTwo+1].height)
-              {
-              ctx.drawImage(livingroom[PageTwo+1], mouseX, mouseY, livingroom[PageTwo+1].width + scaleTwo[PageTwo+1], livingroom[PageTwo+1].height + scaleTwo[PageTwo+1]);
-
-              MyImage.src = livingroom[PageTwo+1].src;
-
-              if (38 in keysDown)
-              {
-                scaleTwo[PageTwo+1] += 1;
-              }
-
-              if (40 in keysDown)
-              {
-                scaleTwo[PageTwo+1] -= 1;
-              }
-              alreadydone = false;
-
-              step = 4;
-            }
-        break;
-
-
-
-        case 3:
-          if (mx > 1010 && mx < 1010 + bedroom[PageThree].width && my > 315 && my < 315 + bedroom[PageThree].height)
-            {
-              ctx.drawImage(bedroom[PageThree], mouseX, mouseY, bedroom[PageThree].width + scaleThree[PageThree], bedroom[PageThree].height + scaleThree[PageThree]);
-
-              MyImage.src = bedroom[PageThree].src;
-
-              if (38 in keysDown)
-              {
-                scaleThree[PageThree] += 1;
-              }
-
-              if (40 in keysDown)
-              {
-                scaleThree[PageThree] -= 1;
-              }
-              alreadydone = false;
-
-              step = 5;
-            }
-
-          if (mx > 1010 && mx < 1010 + bedroom[PageThree+1].width &&
-              my > 315 + furnarray[PageThree].spaced  &&
-              my < 315 + furnarray[PageThree].spaced + bedroom[PageThree+1].height)
-          {
-            ctx.drawImage(bedroom[PageThree+1], mouseX, mouseY, bedroom[PageThree+1].width + scaleThree[PageThree+1], bedroom[PageThree+1].height + scaleThree[PageThree+1]);
-
-            MyImage.src = bedroom[PageThree+1].src;
-
-            if (38 in keysDown)
-            {
-              scaleThree[PageThree+1] += 1;
-            }
-
-            if (40 in keysDown)
-            {
-              scaleThree[PageThree+1] -= 1;
-            }
-            alreadydone = false;
-
-            step = 6;
-        }
-        break;
-
-
-        case 4:
-          if (mx > 1010 && mx < 1010 + bathroom[PageFour].width && my > 315 && my < 315 + bathroom[PageFour].height)
-          {
-            ctx.drawImage(bathroom[PageFour], mouseX, mouseY, bathroom[PageFour].width + scaleFour[PageFour], bathroom[PageFour].height + scaleFour[PageFour]);
-
-            MyImage.src = bathroom[PageFour].src;
-
-            if (38 in keysDown)
-            {
-              scaleFour[PageFour] += 1;
-            }
-
-            if (40 in keysDown)
-            {
-              scaleFour[PageFour] -= 1;
-            }
-            alreadydone = false;
-
-            step = 7;
-
-          }
-
-          if (mx > 1010 && mx < 1010 + bathroom[PageFour+1].width &&
-              my > 315 + furnarray[page].spaced  &&
-              my < 315 + furnarray[page].spaced + bathroom[PageFour+1].height)
-            {
-              ctx.drawImage(bathroom[PageFour+1], mouseX, mouseY, bathroom[PageFour+1].width + scaleFour[PageFour+1], bathroom[PageFour+1].height + scaleFour[PageFour+1]);
-
-              MyImage.src = bathroom[PageFour+1].src;
-
-              if (38 in keysDown)
-              {
-                scaleFour[PageFour+1] += 1;
-              }
-
-            if (40 in keysDown)
-            {
-              scaleFour[PageFour+1] -= 1;
-            }
-            alreadydone = false;
-
-            step = 8;
-          }
-        break;
-
-    }
-
-    StickIt();
-  }
-}
-
-function StickIt()/////////////////////////DROP IT
-{
-   if (mx > offleftx && mx < offrightx && my > offlefty && my < offrighty)
-    {
-      var image = new MyImageTile(mx, my);
-      image.setup(MyImage);
-      image.update();
-      MyObjects.push(image);
-      alreadydone = true;
-      MyPrices.push(image.price);
-      mx = 0;
-    }
-
-}
-
-function MakeTheOffice()/////////////////EVERYTHING THAT COMES AFTER OFFICE SIZE CHOOSING
-{
-	if (is_sizing == true && haschecked == false) //THE USER IS STILL DECIDING
-	{
-
-		var pxtocm = 0.02645833;
-		var roomwidth = offrightx * pxtocm - offleftx * pxtocm;
-		var roomheight = offrighty * pxtocm  - offlefty * pxtocm;
-		var scalex = roomwidth/autoscale;
-		var scaley = roomheight/autoscale;
-		var squaremeters = scaley * scalex;
-		offrightx = mouseX; ////AND IS STILL DRAWING USING THE MOUSE
-		offrighty = mouseY;
-
-			if (offrightx > 1000 )
-			{
-			offrightx != mouseX;
-			offrightx = 1000;
-			}
-
-
-			if (offrighty > 700 || mouseX > 1000 )
-			{
-			offrighty != mouseY;
-			offrighty = 700;
-			}
-
-		office(offrightx,offrighty);
-
-	}
-
-
-
-	else 	////////////////////////THE USER IS NOW READY TO START DESIGN THE INTERIOR
-	{
-			office(offrightx, offrighty);
-
-			offrightx += centretop; ///////CENTRE THE OFFICE
-			offleftx  += centretop;
-
-			offrighty  += centreleft;///////CENTRE THE OFFICE
-			offlefty  += centreleft;
-
-	}
-
-
-  if (isdooring == true && mouseX > offleftx
-    && mouseX < offrightx && mouseY - 50 > offlefty
-    && mouseY  < offrighty && hasdoored == false)
-
-    {
-      if  (mouseX > 500 )//(mouseX - (1000 - offleftx) > mouseX - (offrightx))
-      {
-        doorarcx = offrightx;
-        doorarcy = mouseY;
-
-      }
-
-      if (mouseX < 500 )//(mouseX - (1000 - offleftx) < mouseX - (offrightx))
-      {
-        doorarcx = offleftx;
-        doorarcy = mouseY;
-
-      }
-
-
-    }
-
-
-    ctx.beginPath();
-    if (doorarcx == offleftx){
-    ctx.arc(doorarcx, doorarcy, 50, 1.5*Math.PI, 0*Math.PI);}
-    if (doorarcx == offrightx){
-    ctx.arc(doorarcx, doorarcy, 50, 1*Math.PI,1.5*Math.PI);}
-    ctx.stroke();
-    ctx.closePath();
-
-    ctx.beginPath();
-    ctx.moveTo(doorarcx, doorarcy);
-    if (doorarcx == offleftx){
-    ctx.lineTo(doorarcx + 50, doorarcy);}
-    if (doorarcx == offrightx){
-    ctx.lineTo(doorarcx - 50, doorarcy);}
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "black";
-    ctx.stroke();
-    ctx.closePath();
-
-
-    if ( mx > offleftx && mx < offrightx && my > offlefty
-      && my  < offrighty && isdooring == true)
-      {
-        ctx.beginPath();
-        ctx.moveTo(doorarcx, doorarcy);
-        ctx.lineTo(doorarcx , doorarcy);
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "black";
-        ctx.stroke();
-        ctx.closePath();
-
-        if (hasdoored == false) {hasdoored = true;}
-        isdooring = false;
-      }
-}
-
-function banner()//////////////////////JUST A JAVASCRIPT BANNER
-{
-	var roomwidth = offrightx * pxtocm;
-	var roomheight = offrighty * pxtocm;
-	var scalex = roomwidth/autoscale;
-	var scaley = roomheight/autoscale;
-	var squaremeters = scaley * scalex;
-	//////////////////////////////////////****************ALERT************////////////////
-
-
-    if (confirm("Your room size is going to be "+scalex.toFixed(1)+"m x "+scaley.toFixed(1)+"m") == true) {//IF IS TRUE, USER PRESSED OK, SO:
-        is_sizing = false; /////IS NOT GOING TO BE IN RESIZE-MODE ANYMORE
-        haschecked = true; /////////WE HAVE ALREADY CHECKED HIS DEEPER INTENTIONS
-    }
-
-    else  //////////////////////////////////////////////////IF OTHERWISE
-	   {
-		     is_sizing = true; //////////////////USER GOES BACK TO RESIZE MODE
-   		haschecked = false; ////////////////HAS BEEN ASKED, BUT HAS NOT DECIDED
-   		offleftx = 0;
-   		offlefty = 0;
-    }
-
-    capture(); /////////////////WITH DEFINED PARAMETERS, LETS GO TO BACK TO OUR CAPTURE FUNCTION
-
-}
-
-function office(offrightx,offrighty) ///DRAW OFFICE UPON MakeTheOffice() PARAMETERS
-{
-  if (is_sizing == true)
-  {
-    ctx.beginPath();
-    ctx.rect(offleftx, offlefty, offrightx , offrighty);
-    ctx.fillStyle = myfinalcolor;
-    ctx.fill();
-    ctx.closePath();
-  }
-
+function drawRoom() {
+  if (floor === 'parquet') ctx.drawImage(parquet, room.x, room.y, room.w, room.h);
   else {
-	ctx.beginPath();
-  ctx.rect(offleftx, offlefty, offrightx - (1000 - offrightx)-5 , offrighty - (700 - offrighty) - 5);
-  ctx.fillStyle = myfinalcolor;
-  ctx.fill();
-  ctx.closePath();
+    ctx.fillStyle = floor;
+    ctx.fillRect(room.x, room.y, room.w, room.h);
+  }
+  ctx.strokeRect(room.x, room.y, room.w, room.h);
+  if (door) drawDoor(door);
+  else if (placingDoor && inRoom(pointer)) drawDoor(doorAt(pointer));
+  for (const item of placed) {
+    const { w, h } = sizeOf(item);
+    ctx.drawImage(item.product.image, room.x + item.x, room.y + item.y, w, h);
+  }
+}
+
+function drawMenu() {
+  const total = placed.reduce((sum, item) => sum + item.product.price, 0);
+  text(zoom === 2 ? 'Scaled 1:50' : 'Scaled 1:25', 1010, 30);
+  ctx.drawImage(arrowUp, 1150, 5, 15, 15);
+  ctx.drawImage(arrowDown, 1150, 25, 15, 15);
+  text(`Room width:    ${metres(room.w).toFixed(2)}m.`, 1010, 60);
+  text(`Room height:   ${metres(room.h).toFixed(2)}m.`, 1010, 90);
+  text(`Squaremeters: ${(metres(room.w) * metres(room.h)).toFixed(1)}m²`, 1010, 120);
+  text('Floor Color: ', 1010, 150);
+  text(`The overall price is: £${total}`, 1010, 180);
+
+  ctx.lineWidth = 2.5;
+  FLOORS.forEach((colour, i) => {
+    const x = 1150 + i * 30;
+    if (colour === 'parquet') ctx.drawImage(parquet, x, 130, 25, 25);
+    else { ctx.fillStyle = colour; ctx.fillRect(x, 130, 25, 25); }
+    ctx.strokeRect(x, 130, 25, 25);
+  });
+  ctx.lineWidth = 3;
+
+  if (phase !== 'editing') {
+    ['TO CHOOSE THE', 'SIZE OF YOUR ROOM', 'LEFT-CLICK ONCE', 'WIDTH AND HEIGHT', 'SUIT YOUR PLAN']
+      .forEach((words, i) => text(words, 1010, 290 + i * 42, '40px verdana'));
+    return;
   }
 
-  if (myfinalcolor == parquet)
-  {
-    ctx.drawImage(parquet, offleftx, offlefty, offrightx - (1000 - offrightx)-5 , offrighty - (700 - offrighty) - 5);
+  if (!door) {
+    const open = placingDoor || inside(pointer, 1445, 120, 50, 75);
+    ctx.drawImage(open ? doorOpen : doorClosed, 1445, 120, 50, 75);
   }
-
-	ctx.beginPath();
-	ctx.moveTo(offleftx,offlefty);
-	ctx.lineTo(offrightx,offlefty);
-	ctx.lineWidth = 3;
-	ctx.strokeStyle = "black";
-	ctx.stroke();
-
-	ctx.moveTo(offleftx,offlefty);
-	ctx.lineTo(offleftx,offrighty);
-	ctx.lineWidth = 3;
-	ctx.strokeStyle = "black";
-	ctx.stroke();
-
-	ctx.moveTo(offleftx,offrighty);
-	ctx.lineTo(offrightx,offrighty);
-	ctx.lineWidth = 3;
-	ctx.strokeStyle = "black";
-	ctx.stroke();
-
-	ctx.moveTo(offrightx,offlefty);
-	ctx.lineTo(offrightx,offrighty);
-	ctx.lineWidth = 3;
-	ctx.strokeStyle = "black";
-	ctx.stroke();
-	ctx.closePath();
-}
-
-function blanket()//////////////////COVER SOME THINGS WE DON'T NEED TILL THE USER HAS DECIDED
-{
-	if (centretop != 0 && centreleft != 0 )
-	 {
-		ctx.beginPath();
-		ctx.rect(1003, 200, 500, 600);
-		ctx.fillStyle = "white";
-		ctx.fill();
-		ctx.closePath();
-
-		ctx.font ="40px verdana";
-		ctx.fillStyle = color3;
-		ctx.fillText("TO CHOOSE THE ", 1010, 290);
-		ctx.fillText("SIZE OF YOUR ROOM", 1010, 332);
-		ctx.fillText("LEFT-CLICK ONCE ", 1010, 374);
-		ctx.fillText("WIDTH AND HEIGH", 1010, 416);
-		ctx.fillText("SUIT YOUR PLAN ", 1010, 458);
-	 }
-}
-
-function container()//////////////DIVIDE THE DRAWING SIDE FROM THE MENU
-{
-	ctx.beginPath();
-	ctx.moveTo(1000,0);
-	ctx.lineTo(1000,700);
-
-	ctx.strokeStyle = "black";
-	ctx.stroke();
-	ctx.closePath();
-}
-
-function Display()///////////////////////////////// DRAW EVERYTHING ON THE CANVAS
-{
-
-	drawGrid();
-	container();
-	drawImageTiles();
-	MakeTheOffice();
-	capture();
-	SideMenu(sidex, sidey);
-	blanket();
-  DragandDrop();
-
-  for (var i = 0; i < MyObjects.length; i++)
-  {
-    MyObjects[i].draw();
+  for (const c of CATALOGUE) {
+    ctx.fillStyle = inside(pointer, c.x, c.y, 250, 50) ? '#d9d9d9' : 'white';
+    ctx.fillRect(c.x, c.y, 250, 50);
+    ctx.strokeRect(c.x, c.y, 250, 50);
+    text(c.name, c.x + 20, c.y + 38, '30px verdana', c === category ? '#6b6b6b' : 'black');
   }
+  if (!category) return;
 
-  console.log(overallprice)
-
-}
-
-function clear()///////////////////////////////CLEAR THE SCREEN
-{
-	ctx.beginPath();
-	ctx.rect(0, 0, c.width, c.height);
-	ctx.fillStyle = "white";
-	ctx.fill();
-	ctx.closePath();
-}
-
-function update()///////////////////////////////UPDATE STUFF
-{
-
-  overallprice = 0;
-
-  for (var i = 0; i < MyPrices.length; i++)
-  {
-    overallprice += MyPrices[i];
+  visibleItems().forEach((product, i) => {
+    ctx.drawImage(product.image, 1010, SLOTS[i]);
+    text(`PRICE: ${product.price}£`, 1260, SLOTS[i] + 55, '20px verdana');
+    text(`BRAND: ${product.brand}`, 1260, SLOTS[i] + 80, '20px verdana');
+  });
+  line(1000, 490, 1500, 490);
+  if (category.items.length > 2) {
+    ctx.drawImage(arrowUp, 1450, 430, 50, 50);
+    ctx.drawImage(arrowDown, 1450, 500, 50, 50);
   }
-
-
-	for (var i = 0; i < tiles.length; i++)
-	{
-		if (mouseX > tiles[i].posx && mouseX < tiles[i].posx + 250
-			&& mouseY > tiles[i].posy && mouseY < tiles[i].posy + 50)
-		{
-			tiles[i].color = "#d9d9d9";
-		}
-
-
-		else {tiles[i].color = "white";}
-	}
-
- ///////////////////////////**************COLORING MY FLOOR*****************///////////////////
-
-   if (mx > 1150 && mx < 1175 && my > 130 && my < 155)
-   {
-     myfinalcolor = floorcolor1;
-
-   }
-
-   if (mx > 1180 && mx < 1205 && my > 130 && my < 155)
-   {
-     myfinalcolor = floorcolor2;
-
-   }
-
-    if (mx > 1210 && mx < 1235 && my > 130 && my < 155)
-    {
-      myfinalcolor = floorcolor3;
-
-    }
-
-    if (mx > 1240 && mx < 1265 && my > 130 && my < 155)
-    {
-      myfinalcolor = floorcolor4;
-
-    }
-
-   if (mx > 1270 && mx < 1295 && my > 130 && my < 155)
-   {
-     myfinalcolor = floorcolor5;
-
-   }
-
-    if (mx > 1300 && mx < 1325 && my > 130 && my < 155)
-    {
-      myfinalcolor = parquet;
-
-    }
- 	/////////////**************CENTERING THE OFFICE AND NOT MAKE THE H & W VALUES GROW*****************////////
-		if ((offleftx - (1000 - offrightx)) > 0)
-	{
-		centretop = 0;
-	}
-
-		if ((offlefty - (700 - offrighty)) > 0)
-	{
-		centreleft = 0;
-	}
-
-	///////////////////////////**********************CHECKING ROOM BUTTONS CLICK*****************************/////////////
-	if (mx > 1000 && mx < 1250 && my > 200 && my < 250)
-	{
-		state = 1;////////////////////////////////FIRST BUTTON IS PRESSED
-		for (var i = 0; i < furnarray.length; i++)//DRAW THE IMAGES STORED IN THE ARRAY
-		{
-			furnarray[i].setup();/////////CALL THE SETUP OF TILES EVERYTIME
-		}
-
-		page = 0;///////////////////////SCROLL THE PAGE
-    PageOne = 0;
-
-
-	}
-
-	if (mx > 1250 && mx < 1500 && my > 200 && my < 250)
-	{
-		state = 2;
-		for (var i = 0; i < furnarray.length; i++)
-		{
-			furnarray[i].setup();
-		}
-		page = 0;
-    PageTwo = 0;
-
-
-	}
-
-	if (mx > 1000 && mx < 1250 && my > 250 && my < 300)
-	{
-		state = 3;
-		for (var i = 0; i < furnarray.length; i++)
-		{
-			furnarray[i].setup();
-		}
-		page = 0;
-    PageThree = 0;
-
-	}
-
-	if (mx > 1250 && mx < 1500 && my > 250 && my < 300)
-	{
-		state = 4;
-		for (var i = 0; i < furnarray.length; i++)
-		{
-			furnarray[i].setup();
-		}
-		page = 0;
-    PageFour = 0;
-
-	}
-
-  //////////////////////////*******************CHECKING SCROLLING BUTTONS CLICK****************///////////////
-
-	if (mx > 1450 && mx < 1450 + 50 && my > 430 && my < 430 + 50)
-	{
-
-		page -=1;
-    switch (state) {
-      case 1:
-      PageOne--;
-      break;
-
-
-      case 2:
-      PageTwo --;
-      break;
-
-
-      case 3:
-      PageThree --;
-      break;
-
-
-      case 4:
-      PageFour --;
-      break;
-    }
-
-			mx = 0;
-			my = 0;
-
-	}
-
-	if (mx > 1450 && mx < 1450 + 50 && my > 500 && my < 500 + 50)
-	{
-		page +=1;
-    switch (state) {
-      case 1:
-      PageOne++;
-      break;
-
-
-      case 2:
-      PageTwo ++;
-      break;
-
-
-      case 3:
-      PageThree ++;
-      break;
-
-
-      case 4:
-      PageFour ++;
-      break;
-    }
-			mx = 0;
-			my = 0;
-	}
-
-	////////////////////////***************PAGES****************////////////
-	if (page > 3) {page = 0;}
-
-  else if (page < 0) {page = 3;}
-
-  if (PageOne > 3) {PageOne = 0;}
-
-  else if (PageOne < 0) {PageOne = 3;}
-
-  if (PageTwo > 3) {PageTwo = 0;}
-
-  else if (PageTwo < 0) {PageTwo = 3;}
-
-  if (PageThree > 3) {PageThree = 0;}
-
-  else if (PageThree < 0) {PageThree = 3;}
-
-  if (PageFour > 3) {PageFour = 0;}
-
-  else if (PageFour < 0) {PageFour = 3;}
-
-
-	/////////////////////////****************COLOR************/////////////////////////////
-
-	if (mx > 1000 && mx < 1250 && my > 200 && my < 250)
-  	{
-  		color1 = "grey";
-  	}
-
-  else if (mx > 1250 && mx < 1500 && my > 200 && my < 250)
-  	{
-  		color2 = "grey";
-  	}
-
-  else	if (mx > 1000 && mx < 1250 && my > 250 && my < 300)
-  	{
-  		color3 = "grey";
-  	}
-
-	 else if (mx > 1250 && mx < 1500 && my > 250 && my < 300)
-    	{
-    		color4 = "grey";
-    	}
- else 	{color4 = "black", color3 = "black", color2 = "black", color1 = "black";}
-
 }
 
-function setup()///////////////////////////////NESTED "FOR LOOPS" FOR THE BUTTONS
-{
-	for (var j=0; j<2; j++) /////////////////SET THE TILES ROWS NUMBER
-	{
-		for(var k=0; k<2; k++)///////////////SET THE TILES COLUMNS NUMBER
-		{
-			var tile = new Tile( 1000 + k* 250, 200 + j * 50);
-
-			tiles.push(tile);
-		}
-	}
-
-
+function draw(forDownload) {
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = 'black';
+  ctx.lineWidth = 3;
+  drawRoom();
+  line(AREA.w, 0, AREA.w, AREA.h);
+  drawMenu();
+  if (held && forDownload !== true) {
+    const { w, h } = sizeOf(held);
+    ctx.drawImage(held.product.image, pointer.x, pointer.y, w, h);
+  }
 }
 
-function GameLoop()/////////// LOOP IT
-{
-	clear();
-	update();
-	Display();
-	setTimeout(GameLoop, time);
-
+function loop() {
+  if (phase === 'sizing') sizeRoom();
+  else if (phase === 'editing') {             // the room slides to the centre
+    room.x += Math.min(2, (AREA.w - room.w) / 2 - room.x);
+    room.y += Math.min(2, (AREA.h - room.h) / 2 - room.y);
+  }
+  draw();
+  requestAnimationFrame(loop);
 }
 
-
-setup();
-GameLoop();
-
-
-}
+reset();
+loop();
